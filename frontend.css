@@ -1,0 +1,145 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: #f5f6f8;
+    color: #1a1a1a;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+.auth-links {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.auth-links a {
+    color: #1f4e86;
+    text-decoration: none;
+}
+
+.panel {
+    background: #fff;
+    border: 1px solid #d6d9df;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 16px;
+}
+
+.panel h2 {
+    margin-top: 0;
+}
+
+.panel form {
+    display: grid;
+    gap: 8px;
+    max-width: 800px;
+}
+
+.panel input[type="text"],
+.panel input[type="password"],
+.panel select {
+    height: 34px;
+    padding: 6px 10px;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.role-grid {
+    border: 1px solid #d6d9df;
+    border-radius: 6px;
+    padding: 10px;
+    display: grid;
+    gap: 6px;
+}
+
+h1 {
+    margin-bottom: 4px;
+}
+
+.subtitle {
+    margin-top: 0;
+    color: #555;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.controls label {
+    font-weight: 600;
+}
+
+.controls select,
+.controls input,
+.controls button {
+    height: 34px;
+    padding: 6px 10px;
+}
+
+.controls button {
+    cursor: pointer;
+}
+
+.status {
+    margin: 0 0 12px;
+}
+
+.status.error {
+    color: #a40000;
+}
+
+.table-wrap {
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #d6d9df;
+    border-radius: 8px;
+    max-height: 70vh;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+thead th {
+    position: sticky;
+    top: 0;
+    background: #f0f2f5;
+    z-index: 1;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #eceff3;
+    white-space: nowrap;
+}
+
+.pdf-btn {
+    height: 28px;
+    padding: 4px 8px;
+    border: 1px solid #b9c0cc;
+    background: #f7f9fc;
+    border-radius: 4px;
+    cursor: pointer;
+}

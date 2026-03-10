@@ -1,0 +1,10 @@
+# Protect sensitive backend files from direct web access.
+<FilesMatch "^(db_config|db|auth|setup_auth|create_user|grant_table_access)\.php$|^auth_schema\.sql$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

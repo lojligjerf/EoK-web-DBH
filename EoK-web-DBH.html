@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EoK DB Viewer</title>
+    <link rel="stylesheet" href="frontend.css">
+</head>
+<body>
+    <main class="container">
+        <div class="auth-links">
+            <a href="login.php">Login</a>
+            <a href="manage_users.php">Manage Users</a>
+            <a href="logout.php">Logout</a>
+        </div>
+        <h1>EoK DB Viewer</h1>
+        <p class="subtitle">Select a table to see its rows and column values.</p>
+
+        <section class="controls">
+            <label for="tableSelect">Table</label>
+            <select id="tableSelect"></select>
+
+            <label for="limitInput">Rows</label>
+            <input id="limitInput" type="number" value="100" min="1" max="500">
+
+            <button id="loadBtn" type="button">Load</button>
+        </section>
+
+        <p id="status" class="status">Loading tables...</p>
+
+        <section class="table-wrap">
+            <table id="dataTable">
+                <thead></thead>
+                <tbody></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        const tableSelect = document.getElementById('tableSelect');
+        const limitInput = document.getElementById('limitInput');
+        const loadBtn = document.getElementById('loadBtn');
+        const statusEl = document.getElementById('status');
+        const tableHead = document.querySelector('#dataTable thead');
+        const tableBody = document.querySelector('#dataTable tbody');
+        let currentTable = '';
+        let currentPrimaryKey = null;
+
+        function setStatus(message, isError = false) {
+            statusEl.textContent = message;
+            statusEl.classList.toggle('error', isError);
+        }
+
+        function clearTable() {
+            tableHead.innerHTML = '';
+            tableBody.innerHTML = '';
+        }
+
+        async function fetchJson(url) {
+            const response = await fetch(url);
+            const raw = await response.text();
+            let data = null;
+
+            try {
+                data = raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                const snippet = raw.trim().slice(0, 300) || '(empty response)';
+                throw new Error(`Server returned non-JSON response (HTTP ${response.status}): ${snippet}`);
+            }
+
+            if (!response.ok || !data || !data.ok) {
+                const message = data && data.error ? data.error : `Request failed (HTTP ${response.status}).`;
+                throw new Error(message);
+            }
+
+            return data;
+        }
+
+        function renderRows(rows) {
+            clearTable();
+
+            if (!rows.length) {
+                setStatus('No rows found in this table.');
+                return;
+            }
+
+            const columns = Object.keys(rows[0]);
+            const headerRow = document.createElement('tr');
+            columns.forEach((column) => {
+                const th = document.createElement('th');
+                th.textContent = column;
+                headerRow.appendChild(th);
+            });
+            tableHead.appendChild(headerRow);
+
+            rows.forEach((row) => {
+                const tr = document.createElement('tr');
+                columns.forEach((column) => {
+                    const td = document.createElement('td');
+                    const value = row[column];
+
+                    if (column === 'pdf_blob') {
+                        if (value === null || currentPrimaryKey === null || row[currentPrimaryKey] === undefined || row[currentPrimaryKey] === null) {
+                            td.textContent = 'No PDF';
+                        } else {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.textContent = 'View PDF';
+                            btn.className = 'pdf-btn';
+
+                            btn.addEventListener('click', () => {
+                                const params = new URLSearchParams({
+                                    action: 'pdf',
+                                    table: currentTable,
+                                    pk_col: currentPrimaryKey,
+                                    pk_val: String(row[currentPrimaryKey]),
+                                    blob_col: 'pdf_blob',
+                                });
+                                window.open(`db_api.php?${params.toString()}`, '_blank', 'noopener');
+                            });
+
+                            td.appendChild(btn);
+                        }
+                    } else {
+                        td.textContent = value === null ? 'NULL' : String(value);
+                    }
+                    tr.appendChild(td);
+                });
+                tableBody.appendChild(tr);
+            });
+        }
+
+        async function loadTables() {
+            setStatus('Loading tables...');
+            clearTable();
+
+            const data = await fetchJson('db_api.php?action=tables');
+
+            tableSelect.innerHTML = '';
+            data.tables.forEach((table) => {
+                const option = document.createElement('option');
+                option.value = table;
+                option.textContent = table;
+                tableSelect.appendChild(option);
+            });
+
+            if (!data.tables.length) {
+                setStatus('No tables found in the selected database.');
+                return;
+            }
+
+            setStatus(`Loaded ${data.tables.length} table(s).`);
+            await loadRows();
+        }
+
+        async function loadRows() {
+            const table = tableSelect.value;
+            const limit = Number(limitInput.value) || 100;
+
+            if (!table) {
+                setStatus('Please select a table.', true);
+                return;
+            }
+
+            setStatus(`Loading rows from "${table}"...`);
+            clearTable();
+
+            const params = new URLSearchParams({
+                action: 'rows',
+                table,
+                limit: String(limit),
+            });
+
+            const data = await fetchJson(`db_api.php?${params.toString()}`);
+
+            currentTable = table;
+            currentPrimaryKey = data.primary_key || null;
+            renderRows(data.rows);
+            setStatus(`Showing ${data.count} row(s) from "${table}".`);
+        }
+
+        loadBtn.addEventListener('click', () => {
+            loadRows().catch((error) => {
+                setStatus(error.message, true);
+            });
+        });
+
+        loadTables().catch((error) => {
+            setStatus(error.message, true);
+            if (String(error.message).toLowerCase().includes('not authenticated')) {
+                window.location.href = 'login.php';
+            }
+        });
+    </script>
+</body>
+</html>
